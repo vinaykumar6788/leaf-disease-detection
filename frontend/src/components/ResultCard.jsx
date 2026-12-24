@@ -9,16 +9,13 @@ import {
   Cell
 } from 'recharts';
 import {
-  ShieldAlert,
   ShieldCheck,
   Activity,
   Check,
   Copy,
   BarChart3,
   Stethoscope,
-  Sparkles,
-  FileText,
-  CheckCircle2
+  FileText
 } from 'lucide-react';
 import WeatherWidget from './WeatherWidget';
 
@@ -27,17 +24,21 @@ const ResultCard = ({ result }) => {
 
   if (!result) return null;
 
+  // Map backend response keys to frontend variables
   const {
     filename = '',
     disease = 'Unknown',
     confidence = 0,
     all_probabilities = {},
-    risk_level = 'NONE',
-    treatment = [],
+    risk,
+    risk_level,
+    treatment = '', // Changed default to empty string
     weather = null,
   } = result;
 
-  // Badge styles: HIGH=red, MODERATE=yellow, LOW=green, NONE=gray
+  const resolvedRisk = risk || risk_level || 'NONE';
+
+  // Badge styles
   const getRiskBadge = (level) => {
     switch (level?.toUpperCase()) {
       case 'HIGH':
@@ -54,15 +55,14 @@ const ResultCard = ({ result }) => {
   };
 
   const handleCopyTreatment = () => {
-    if (!treatment || !treatment.length) return;
-    const text = `RiceGuard Treatment Protocol for ${disease} (Image: ${filename || 'leaf.jpg'}):\n\n` +
-      treatment.map((step, idx) => `${idx + 1}. ${step}`).join('\n');
+    if (!treatment) return;
+    const treatmentText = Array.isArray(treatment) ? treatment.join('\n\n') : treatment;
+    const text = `RiceGuard Treatment Protocol for ${disease} (Image: ${filename || 'leaf.jpg'}):\n\n${treatmentText}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Prepare chart data for Recharts
   const chartData = Object.entries(all_probabilities).map(([className, prob]) => {
     const numVal = typeof prob === 'number' ? prob : parseFloat(prob) || 0;
     return {
@@ -74,7 +74,7 @@ const ResultCard = ({ result }) => {
 
   return (
     <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden p-6 sm:p-8 space-y-6 animate-fade-in">
-      {/* Top Header: Disease Name, Uploaded Image Name & Risk Level Badge */}
+      {/* Top Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-1.5 text-xs uppercase font-bold tracking-wider text-slate-400 mb-1">
@@ -96,10 +96,10 @@ const ResultCard = ({ result }) => {
         <div className="flex items-center gap-2">
           <span
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold border uppercase tracking-wider ${getRiskBadge(
-              risk_level
+              resolvedRisk
             )}`}
           >
-            Risk: {risk_level}
+            Risk: {resolvedRisk}
           </span>
         </div>
       </div>
@@ -112,25 +112,21 @@ const ResultCard = ({ result }) => {
             Confidence Score
           </span>
           <span className="text-sm font-extrabold text-emerald-700">
-            {confidence}%
+            {confidence}
           </span>
         </div>
         <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
           <div
             className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full transition-all duration-700"
-            style={{ width: `${Math.min(confidence, 100)}%` }}
+            style={{ width: `${Math.min(parseFloat(confidence), 100)}%` }}
           />
         </div>
       </div>
 
-      {/* Embedded WeatherWidget */}
-      {weather && (
-        <div>
-          <WeatherWidget weather={weather} />
-        </div>
-      )}
+      {/* Weather */}
+      {weather && <WeatherWidget weather={weather} />}
 
-      {/* Actionable Treatment Protocol: Single Consistent Protocol */}
+      {/* Treatment Protocol */}
       <div className="bg-slate-50/70 rounded-2xl border border-slate-200/70 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
@@ -139,16 +135,13 @@ const ResultCard = ({ result }) => {
                 <ShieldCheck className="w-5 h-5 text-emerald-600" />
                 Actionable Treatment Protocol
               </h3>
-              <span className="text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                Single Validated Protocol
-              </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Follow these sequential, non-conflicting field remediation measures for <strong className="text-slate-700">{disease}</strong>.
+              Follow these field remediation measures for <strong className="text-slate-700">{disease}</strong>.
             </p>
           </div>
 
-          {treatment && treatment.length > 0 && (
+          {treatment && (
             <button
               type="button"
               onClick={handleCopyTreatment}
@@ -170,45 +163,25 @@ const ResultCard = ({ result }) => {
         </div>
 
         <div className="space-y-2.5">
-          {Array.isArray(treatment) && treatment.length > 0 ? (
-            treatment.map((step, idx) => {
-              const colonIndex = step.indexOf(':');
-              const hasPrefix = colonIndex > 0 && colonIndex < 35;
-              const title = hasPrefix ? step.substring(0, colonIndex) : null;
-              const description = hasPrefix ? step.substring(colonIndex + 1).trim() : step;
-
-              return (
-                <div
-                  key={idx}
-                  className="flex items-start gap-3 p-3.5 rounded-xl bg-white border border-slate-100 text-xs sm:text-sm text-slate-800 shadow-2xs"
-                >
-                  <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
-                    {idx + 1}
-                  </div>
-                  <div className="leading-relaxed">
-                    {title ? (
-                      <>
-                        <strong className="text-slate-900 font-bold mr-1.5 block sm:inline">
-                          {title}:
-                        </strong>
-                        <span className="text-slate-700">{description}</span>
-                      </>
-                    ) : (
-                      <span className="text-slate-700">{step}</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className="text-xs text-slate-500 p-3 bg-white rounded-xl text-center">
-              No specific chemical or biological measures required.
+          {/* If treatment is a string (from our new backend) */}
+          {typeof treatment === 'string' && treatment.length > 0 && (
+            <div className="p-4 rounded-xl bg-white border border-slate-100 text-sm text-slate-700 leading-relaxed shadow-2xs">
+              {treatment}
             </div>
           )}
+          {/* If treatment is an array (fallback) */}
+          {Array.isArray(treatment) && treatment.length > 0 && treatment.map((step, idx) => (
+            <div key={idx} className="flex items-start gap-3 p-3.5 rounded-xl bg-white border border-slate-100 text-xs sm:text-sm text-slate-800 shadow-2xs">
+              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">
+                {idx + 1}
+              </div>
+              <div className="leading-relaxed">{step}</div>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Bar Chart of all_probabilities using Recharts */}
+      {/* Chart */}
       {chartData.length > 0 && (
         <div className="p-5 rounded-2xl bg-white border border-slate-200/80">
           <div className="flex items-center gap-2 mb-4">
@@ -217,41 +190,15 @@ const ResultCard = ({ result }) => {
               Pathogen Probability Distribution (%)
             </h4>
           </div>
-
           <div className="w-full h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                margin={{ top: 10, right: 10, left: -20, bottom: 20 }}
-              >
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  interval={0}
-                  angle={-15}
-                  textAnchor="end"
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  unit="%"
-                />
-                <Tooltip
-                  formatter={(val, name, item) => [`${val}%`, item.payload.fullName]}
-                  contentStyle={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    borderColor: '#e2e8f0',
-                    fontSize: '12px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                  }}
-                />
+              <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} interval={0} angle={-15} textAnchor="end" />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748b' }} unit="%" />
+                <Tooltip formatter={(val, name, item) => [`${val}%`, item.payload.fullName]} />
                 <Bar dataKey="probability" radius={[6, 6, 0, 0]}>
                   {chartData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={entry.fullName === disease ? '#059669' : '#cbd5e1'}
-                    />
+                    <Cell key={`cell-${index}`} fill={entry.fullName === disease ? '#059669' : '#cbd5e1'} />
                   ))}
                 </Bar>
               </BarChart>

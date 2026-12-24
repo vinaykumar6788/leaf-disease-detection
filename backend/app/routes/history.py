@@ -3,9 +3,11 @@ from typing import List, Dict, Any
 from fastapi import APIRouter, Query, HTTPException, status
 from app.database import predictions_collection
 from app.routes.predict import IN_MEMORY_PREDICTIONS
+from bson import ObjectId
 
-router = APIRouter(prefix="/api", tags=["History"])
+router = APIRouter(tags=["History"])
 
+@router.get("/api/history", response_model=List[Dict[str, Any]])
 @router.get("/history", response_model=List[Dict[str, Any]])
 async def get_prediction_history(
     limit: int = Query(default=20, ge=1, le=100, description="Number of past predictions to retrieve")
@@ -34,13 +36,15 @@ async def get_prediction_history(
     # In-memory history fallback when MongoDB is offline
     return IN_MEMORY_PREDICTIONS[:limit]
 
+@router.delete("/api/history/{record_id}")
 @router.delete("/history/{record_id}")
 async def delete_prediction_history_record(record_id: str):
     """
     Delete a specific prediction history record.
     """
     try:
-        result = await predictions_collection.delete_one({"$or": [{"_id": record_id}, {"id": record_id}]})
+        object_id = ObjectId(record_id) if ObjectId.is_valid(record_id) else record_id
+        result = await predictions_collection.delete_one({"$or": [{"_id": object_id}, {"id": record_id}]})
         if result.deleted_count > 0:
             return {"message": "Record successfully removed."}
     except Exception:

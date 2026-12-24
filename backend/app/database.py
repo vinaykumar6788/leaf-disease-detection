@@ -12,6 +12,13 @@ database = client[settings.DATABASE_NAME]
 predictions_collection = database["predictions"]
 users_collection = database["users"]
 
+def get_collection(name: str):
+    """Retrieve collection by name."""
+    try:
+        return database[name]
+    except Exception:
+        return None
+
 async def ping_database() -> bool:
     """Check if MongoDB server is reachable."""
     try:

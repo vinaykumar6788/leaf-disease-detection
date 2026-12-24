@@ -38,6 +38,9 @@ const HistoryTable = ({ records = [], pageSize = 10, onDelete }) => {
       } else if (sortField === 'confidence') {
         aVal = parseFloat(aVal) || 0;
         bVal = parseFloat(bVal) || 0;
+      } else if (sortField === 'risk_level') {
+        aVal = String(a[sortField] || a.risk || '').toLowerCase();
+        bVal = String(b[sortField] || b.risk || '').toLowerCase();
       } else {
         aVal = String(aVal || '').toLowerCase();
         bVal = String(bVal || '').toLowerCase();
@@ -163,6 +166,7 @@ const HistoryTable = ({ records = [], pageSize = 10, onDelete }) => {
             {paginatedRecords.map((item, idx) => {
               const recordId = item.id || item._id || idx;
               const isHealthy = item.disease?.toLowerCase().includes('healthy');
+              const resolvedRisk = item.risk || item.risk_level || 'NONE';
 
               return (
                 <tr
@@ -221,10 +225,10 @@ const HistoryTable = ({ records = [], pageSize = 10, onDelete }) => {
                   <td className="py-4 px-6 whitespace-nowrap">
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold border uppercase tracking-wider ${getRiskBadge(
-                        item.risk_level
+                        resolvedRisk
                       )}`}
                     >
-                      {item.risk_level || 'NONE'}
+                      {resolvedRisk}
                     </span>
                   </td>
 

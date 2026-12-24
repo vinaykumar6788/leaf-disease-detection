@@ -2,8 +2,9 @@ from typing import Dict, Any
 from fastapi import APIRouter, Query
 from app.services.weather_service import weather_service
 
-router = APIRouter(prefix="/api", tags=["Weather"])
+router = APIRouter(tags=["Weather"])
 
+@router.get("/api/weather")
 @router.get("/weather")
 async def get_weather_data(
     lat: float = Query(default=25.3176, description="Latitude of crop region"),

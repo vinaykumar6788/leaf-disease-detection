@@ -11,12 +11,12 @@ logger = logging.getLogger(__name__)
 
 class CNNService:
     CLASSES = [
+        "Background",
         "Bacterial Leaf Blight",
-        "Brown Spot",
-        "Leaf Smut",
         "Rice Blast",
-        "Tungro",
-        "Healthy"
+        "Brown Spot",
+        "Healthy",
+        "Tungro"
     ]
     IMG_SIZE = (224, 224)
 
@@ -31,6 +31,13 @@ class CNNService:
         Falls back to MOCK mode if not found or on import error.
         """
         model_path = settings.MODEL_PATH
+        if not os.path.isabs(model_path):
+            candidates = [
+                os.path.abspath(model_path),
+                os.path.abspath(os.path.join(os.path.dirname(__file__), "..", model_path)),
+                os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "paddy_model_6classes.h5")),
+            ]
+            model_path = next((path for path in candidates if os.path.exists(path)), model_path)
         if os.path.exists(model_path):
             try:
                 import tensorflow as tf
@@ -104,12 +111,12 @@ class CNNService:
         clean_name = (filename or "").lower().replace("-", "").replace("_", "").replace(" ", "")
 
         # 1. Filename keyword mapping (matches Kaggle, Mendeley, and agricultural datasets)
-        if any(kw in clean_name for kw in ["bacter", "blight", "bact", "bb", "leafblight"]):
+        if any(kw in clean_name for kw in ["background", "soil", "noleaf"]):
+            detected_class = "Background"
+        elif any(kw in clean_name for kw in ["bacter", "blight", "bact", "bb", "leafblight"]):
             detected_class = "Bacterial Leaf Blight"
         elif any(kw in clean_name for kw in ["brown", "spot", "brownspot", "bs"]):
             detected_class = "Brown Spot"
-        elif any(kw in clean_name for kw in ["smut", "leafsmut"]):
-            detected_class = "Leaf Smut"
         elif any(kw in clean_name for kw in ["blast", "leafblast", "pyricularia", "magnaporthe"]):
             detected_class = "Rice Blast"
         elif any(kw in clean_name for kw in ["tungro", "rtv", "leafhopper"]):

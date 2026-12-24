@@ -9,7 +9,7 @@ try:
         MONGODB_URI: Optional[str] = None
         DATABASE_NAME: str = "rice_guard_db"
         OPENWEATHER_API_KEY: str = "your_openweather_api_key_here"
-        MODEL_PATH: str = "app/ml_models/rice_leaf_model.h5"
+        MODEL_PATH: str = "app/paddy_model_6classes.h5"
 
         model_config = SettingsConfigDict(
             env_file=".env",
@@ -28,7 +28,7 @@ except ImportError:
         MONGODB_URI: Optional[str] = os.getenv("MONGODB_URI")
         DATABASE_NAME: str = os.getenv("DATABASE_NAME", "rice_guard_db")
         OPENWEATHER_API_KEY: str = os.getenv("OPENWEATHER_API_KEY", "your_openweather_api_key_here")
-        MODEL_PATH: str = os.getenv("MODEL_PATH", "app/ml_models/rice_leaf_model.h5")
+        MODEL_PATH: str = os.getenv("MODEL_PATH", "app/paddy_model_6classes.h5")
 
         def get_mongo_url(self) -> str:
             uri = self.MONGODB_URI or self.MONGODB_URL or "mongodb://localhost:27017"

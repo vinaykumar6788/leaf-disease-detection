@@ -5,6 +5,8 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import Detect from './pages/Detect';
 import History from './pages/History';
+import DiseaseLibrary from './pages/DiseaseLibrary';
+import About from './pages/About';
 
 function App() {
   return (
@@ -15,6 +17,8 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/detect" element={<Detect />} />
           <Route path="/history" element={<History />} />
+          <Route path="/diseases" element={<DiseaseLibrary />} />
+          <Route path="/about" element={<About />} />
         </Routes>
       </main>
       <Footer />

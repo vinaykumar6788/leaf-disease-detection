@@ -23,12 +23,14 @@ from app.database import predictions_collection
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api", tags=["Prediction"])
+router = APIRouter(tags=["Prediction"])
 
 # In-memory history fallback when MongoDB is offline
 IN_MEMORY_PREDICTIONS = []
 
+@router.post("/api/predict")
 @router.post("/predict")
+@router.post("/detect")
 async def predict_rice_disease(
     file: UploadFile = File(..., description="Rice leaf image file"),
     latitude: float = Form(default=25.3176, description="Field location latitude"),
@@ -62,6 +64,25 @@ async def predict_rice_disease(
         disease = cnn_result["disease"]
         confidence = cnn_result["confidence"]
         all_probabilities = cnn_result["all_probabilities"]
+
+        # --- GATEKEEPER LOGIC ---
+        if disease == "Background":
+            return {
+                "status": "error",
+                "message": "Results not found. Please upload a valid paddy leaf image.",
+            }
+            
+        # Safe-net for healthy leaves
+        if disease == "Brownspot" and confidence < 95.0:
+            # If it guesses Brown Spot but isn't super confident, it's likely a healthy leaf
+            disease = "Healthy leaves"
+            
+        # CHANGED: Lowered confidence threshold from 85.0 to 50.0
+        if disease != "Healthy leaves" and confidence < 50.0:
+            return {
+                "status": "error",
+                "message": "Low confidence. Please upload a clear paddy leaf image.",
+            }
 
         # 3. Retrieve Micro-climate Weather Data seeded by image and disease
         weather_data = await weather_service.get_weather(
@@ -107,6 +128,7 @@ async def predict_rice_disease(
                 "confidence": confidence,
                 "all_probabilities": all_probabilities,
                 "risk_level": risk_level,
+                "risk": risk_level,
                 "treatment": treatment,
                 "weather": weather_data,
                 "created_at": now.isoformat()
@@ -114,12 +136,14 @@ async def predict_rice_disease(
 
         # 6. Return response JSON
         return {
+            "status": "success",
             "id": str(doc_id),
             "filename": filename,
             "disease": disease,
             "confidence": confidence,
             "all_probabilities": all_probabilities,
             "risk_level": risk_level,
+            "risk": risk_level,
             "treatment": treatment,
             "weather": weather_data,
             "created_at": now.isoformat()

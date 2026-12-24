@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Scan, History, Menu, X } from 'lucide-react';
+import { Home, Scan, History, BookOpen, Info, Menu, X } from 'lucide-react';
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -9,6 +9,8 @@ const Navbar = () => {
     { name: 'Home', path: '/', icon: Home },
     { name: 'Detect', path: '/detect', icon: Scan },
     { name: 'History', path: '/history', icon: History },
+    { name: 'Diseases', path: '/diseases', icon: BookOpen },
+    { name: 'About', path: '/about', icon: Info },
   ];
 
   return (

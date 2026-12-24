@@ -25,6 +25,10 @@ const Detect = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [errorToast, setErrorToast] = useState(null);
+  
+  // NEW STATE: For the custom popup
+  const [showPopup, setShowPopup] = useState(false);
+  const [popupMessage, setPopupMessage] = useState('');
 
   // Auto-fetch geolocation on mount
   useEffect(() => {
@@ -56,11 +60,25 @@ const Detect = () => {
     setLoading(true);
     setErrorToast(null);
     setResult(null);
+    setShowPopup(false); // Hide any existing popup
 
     try {
       const data = await predictDisease(imageFile, lat, lon);
+
+      // --- THE GATEKEEPER LOGIC ---
+      if (data.status === "error") {
+        // Show the custom popup instead of the red banner
+        setPopupMessage(data.message || "Results not found. Please upload a valid paddy leaf image.");
+        setShowPopup(true);
+        setLoading(false);
+        return;
+      }
+
+      const confidenceValue = parseFloat(String(data.confidence).replace('%', ''));
       setResult({
         ...data,
+        confidence: Number.isFinite(confidenceValue) ? `${confidenceValue.toFixed(1)}%` : '0.0%',
+        risk: data.risk || data.risk_level || "NONE",
         filename: data.filename || imageFile.name || 'uploaded_leaf.jpg',
       });
 
@@ -89,7 +107,29 @@ const Detect = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-      {/* Error Toast */}
+      
+      {/* CUSTOM POPUP MODAL */}
+      {showPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in px-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 text-center transform transition-all animate-scale-in">
+            <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-800 mb-2">Invalid Image Detected</h3>
+            <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+              {popupMessage}
+            </p>
+            <button
+              onClick={() => setShowPopup(false)}
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-colors shadow-sm"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Error Toast (For actual server errors) */}
       {errorToast && (
         <div className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 shadow-sm flex items-start justify-between gap-3 animate-fade-in">
           <div className="flex items-start gap-3">

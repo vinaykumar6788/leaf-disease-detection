@@ -3,8 +3,9 @@ from fastapi import APIRouter, HTTPException, status
 from app.schemas.prediction import DiseaseInfoResponse
 from app.services.treatment_service import treatment_service
 
-router = APIRouter(prefix="", tags=["Diseases"])
+router = APIRouter(tags=["Diseases"])
 
+@router.get("/api/diseases", response_model=List[DiseaseInfoResponse])
 @router.get("/diseases", response_model=List[DiseaseInfoResponse])
 async def get_all_diseases():
     """
@@ -13,6 +14,7 @@ async def get_all_diseases():
     diseases = treatment_service.list_all_diseases()
     return diseases
 
+@router.get("/api/diseases/{disease_id}", response_model=DiseaseInfoResponse)
 @router.get("/diseases/{disease_id}", response_model=DiseaseInfoResponse)
 async def get_disease_by_id(disease_id: str):
     """

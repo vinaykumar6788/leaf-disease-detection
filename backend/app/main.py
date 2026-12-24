@@ -11,7 +11,7 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-from app.routes import predict, weather, history
+from app.routes import predict, weather, history, diseases
 from app.database import ping_database, close_database
 
 logging.basicConfig(
@@ -53,6 +53,7 @@ app.add_middleware(
 app.include_router(predict.router)
 app.include_router(weather.router)
 app.include_router(history.router)
+app.include_router(diseases.router)
 
 @app.get("/")
 async def root():

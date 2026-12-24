@@ -1,9 +1,8 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_BASE_URL ||
-    (import.meta.env.DEV ? '' : 'http://localhost:8000'),
+  // Changed to Port 8000 to match your Uvicorn server!
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
   timeout: 30000,
 });
 
@@ -20,11 +19,8 @@ export const predictDisease = async (imageFile, lat = 25.3176, lon = 82.9739) =>
   formData.append('latitude', lat);
   formData.append('longitude', lon);
 
-  const response = await api.post('/api/predict', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data',
-    },
-  });
+  // Make sure your FastAPI app.py has this exact route!
+  const response = await api.post('/api/predict', formData);
   return response.data;
 };
 
@@ -34,9 +30,7 @@ export const predictDisease = async (imageFile, lat = 25.3176, lon = 82.9739) =>
  * @param {number} lon
  */
 export const getWeather = async (lat = 25.3176, lon = 82.9739) => {
-  const response = await api.get('/api/weather', {
-    params: { lat, lon },
-  });
+  const response = await api.get('/api/weather', { params: { lat, lon } });
   return response.data;
 };
 
@@ -45,9 +39,7 @@ export const getWeather = async (lat = 25.3176, lon = 82.9739) => {
  * @param {number} limit
  */
 export const getHistory = async (limit = 20) => {
-  const response = await api.get('/api/history', {
-    params: { limit },
-  });
+  const response = await api.get('/api/history', { params: { limit } });
   return response.data;
 };
 
@@ -57,6 +49,23 @@ export const getHistory = async (limit = 20) => {
  */
 export const deleteHistory = async (recordId) => {
   const response = await api.delete(`/api/history/${recordId}`);
+  return response.data;
+};
+
+/**
+ * Fetch all disease catalog entries.
+ */
+export const getAllDiseases = async () => {
+  const response = await api.get('/api/diseases');
+  return response.data;
+};
+
+/**
+ * Fetch disease details by ID.
+ * @param {string} diseaseId
+ */
+export const getDiseaseById = async (diseaseId) => {
+  const response = await api.get(`/api/diseases/${diseaseId}`);
   return response.data;
 };
 
